@@ -8,7 +8,10 @@
     <div class="col">
       <h1 class="text-center text-white p-2">Gridfinity Creator</h1>
     </div>
-    <div class="col-1 text-end">
+    <div class="col-auto text-end pe-3">
+      <button class="btn btn-light btn-sm me-2" type="button" onclick="showLibraryModal()" title="Manage saved configurations">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zM2.5 2a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zm6.5.5A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zM1 12.5A1.5 1.5 0 0 1 2.5 11h3A1.5 1.5 0 0 1 7 12.5v3A1.5 1.5 0 0 1 5.5 17h-3A1.5 1.5 0 0 1 1 15.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3zm6.5.5A1.5 1.5 0 0 1 10.5 11h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3zm1.5-.5a.5.5 0 0 0-.5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 0-.5-.5h-3z"/></svg>
+      </button>
       <button class="btn btn-secondary" type="button" data-bs-toggle="offcanvas" data-bs-target="#settings"
         aria-controls="settings">...</button>
     </div>
@@ -49,15 +52,34 @@
         </div>
       </div>
       <div class="row p-3">
-        <div class="col">
+        <div class="col-lg-6">
           <div class="card p-0">
-            <div class="card-header text-white bg-primary">Settings</div>
+            <div class="card-header text-white bg-primary d-flex justify-content-between align-items-center">
+              <span>Settings</span>
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-light" onclick="showSaveModal('{{form.id}}')" title="Save this configuration to library">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v4a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V2a1 1 0 0 0-1-1H.5zm9 4a1 1 0 0 1 1-1h2V1H9v4z"/></svg> Save
+                </button>
+                <button type="button" class="btn btn-light" onclick="showLoadModal('{{form.id}}')" title="Load a saved configuration">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-3-3H3a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7z"/></svg> Load
+                </button>
+              </div>
+            </div>
             <div class="card-body">
-              <form method="post" id="{{form.id}}_form">
+              <form method="post" id="{{form.id}}_form" onchange="debouncePreview('{{form.id}}')">
                 {{ form.csrf_token() }}
                 {{ form.get_settings_html() | inner_render({"form":form}) }}
               </form>
             </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card p-0">
+            <div class="card-header text-white bg-primary">
+              <span>3D Preview</span>
+              <small class="text-muted ms-2">(drag to rotate, scroll to zoom)</small>
+            </div>
+            <div id="viewer-{{form.id}}" style="width: 100%; height: 500px; background-color: #f8f9fa; border: 1px solid #ddd;"></div>
           </div>
         </div>
       </div>
@@ -83,6 +105,72 @@
     <div class="modal-content">
       <div class="modal-body">
         <p></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Library: Save Configuration Modal -->
+<div id="library-save-modal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Save Configuration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="save-config-name" class="form-label">Configuration Name</label>
+          <input type="text" class="form-control" id="save-config-name" placeholder="e.g., Small Parts Bin">
+          <input type="hidden" id="save-form-id">
+          <small class="form-text text-muted">Give this configuration a descriptive name so you can find it later.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="librarySaveConfig()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Library: Load Configuration Modal -->
+<div id="library-load-modal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Load Configuration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="library-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Library: Manage All Configurations Modal -->
+<div id="library-manage-modal" class="modal fade" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Configuration Library</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="library-all-list"></div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center">
+          <small id="library-storage-info" class="text-muted"></small>
+          <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-outline-success" onclick="libraryExport()" title="Download library as JSON">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M14 4.5v6a.5.5 0 0 0-.5.5v.5h-4v-1h2.5a.5.5 0 0 0 .5-.5V7a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0-.5.5v.5H2v-.5a.5.5 0 0 0-.5-.5h4V4a.5.5 0 0 0-.5-.5h-2.5A.5.5 0 0 0 6 3.5v.5H2a.5.5 0 0 0-.5.5v6a.5.5 0 0 0 .5.5h12a.5.5 0 0 0 .5-.5v-.5h.5a.5.5 0 0 0 .5-.5v-6a.5.5 0 0 0-.5-.5H14zm-4 3a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg> Export
+            </button>
+            <button type="button" class="btn btn-outline-info" onclick="libraryImport()" title="Import library from JSON">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M8.5 5.5a.5.5 0 0 0-1 0v3.362l-1.681-1.681a.5.5 0 1 0-.707.707l2.5 2.5a.5.5 0 0 0 .707 0l2.5-2.5a.5.5 0 0 0-.707-.707L8.5 8.862V5.5z"/></svg> Import
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -128,6 +216,58 @@
         document.getElementById("gridSizeZ").value = "7.0";
         break;
     }
+  }
+
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Initialize 3D viewers for all forms
+  function initializeAllViewers() {
+    // Find all form tabs by looking for tab panes with viewer containers
+    const viewerContainers = document.querySelectorAll('[id^="viewer-"]');
+
+    viewerContainers.forEach(container => {
+      const formId = container.id.replace('viewer-', '');
+      if (formId) {
+        try {
+          initializeViewer(formId);
+
+          // Add listener for when tab is shown
+          const tabButton = document.querySelector(`[data-bs-toggle="tab"][href="#${formId}"]`);
+          if (tabButton) {
+            tabButton.addEventListener('shown.bs.tab', function() {
+              const viewer = viewers[formId];
+              if (viewer && typeof viewer.onWindowResize === 'function') {
+                viewer.onWindowResize();
+              }
+              generatePreview(formId);
+            });
+          }
+
+          // Generate initial preview after a short delay if tab is visible
+          if (container.closest('.tab-pane.active')) {
+            setTimeout(() => {
+              const viewer = viewers[formId];
+              if (viewer && typeof viewer.onWindowResize === 'function') {
+                viewer.onWindowResize();
+              }
+              generatePreview(formId);
+            }, 100);
+          }
+        } catch (e) {
+          console.error(`Failed to initialize viewer for ${formId}:`, e);
+        }
+      }
+    });
+  }
+
+  // Start initialization when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeAllViewers);
+  } else {
+    initializeAllViewers();
   }
 </script>
 {% endblock %}
